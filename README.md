@@ -2,11 +2,13 @@
 
 A VueJS based Greeting Card sending app. It is live at https://cardycards.web.app
 
-The Christmas List and Birthday List, rebuilt in Vue components. It replaces the one-file version in `../cardy-cards`, and looks and works the same.
+The Christmas List and Birthday List, rebuilt in Vue components.
 
 ## Running it
 
-Needs Node 22.12 or newer, and pnpm. In a new terminal, run `nvm use` in this folder first. If `node_modules` is missing, run `pnpm install`.
+Needs Node 22.12 or newer, and pnpm.  
+In a new terminal, run `nvm use` in this folder first.  
+If `node_modules` is missing, run `pnpm install`.
 
 | Command | What it does |
 | --- | --- |
@@ -19,7 +21,9 @@ Both `demo` and `dev` open at http://localhost:5188.
 
 ## Putting it online
 
-`pnpm build`, then `firebase deploy --only hosting`. This replaces the page at https://cardycards.web.app only. The names and checks are kept in Firebase's database, which a deploy doesn't touch.
+`pnpm build`, then `firebase deploy --only hosting`.  
+This replaces the page at https://cardycards.web.app only.  
+The names and checks are kept in Firebase's database, which a deploy doesn't touch.
 
 The older one-file version is in `../cardy-cards`. Deploying from that folder would put the old page back.
 
