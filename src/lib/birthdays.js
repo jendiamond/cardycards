@@ -1,0 +1,66 @@
+// The rules for the birthday list.
+// One entry per person, kept from year to year; only the checks belong to a year:
+// {list:'birthday', name, first, last, month, day, address, facebook, note, groups, done:{2027:{toSend,sent,fb}}, created}
+import { byLast } from './names.js';
+import { groupsOf } from './groups.js';
+
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const B_STEPS = { toSend: 'Written', sent: 'Sent', fb: 'FB' };
+
+// month 0 means the birthday isn't known yet; those people are listed last, as if in a 13th month.
+export const NONE = 13;
+export const monthOf = v => v.month || NONE;
+export const monthName = m => MONTHS[m - 1] || 'No birthday yet';
+export const daysIn = month => new Date(2024, month, 0).getDate(); // a leap year, so February 29 can be chosen
+export const birthdayText = v => (v.month ? MONTHS[v.month - 1] + (v.day ? ' ' + v.day : '') : '');
+
+export const byDay = (a, b) => (a.day || 99) - (b.day || 99) || byLast(a, b);
+export const byDate = (a, b) => monthOf(a) - monthOf(b) || byDay(a, b);
+
+export const bDid = (v, step, year) => !!v.done[year]?.[step];
+export const withCheck = (v, step, on, year) => ({ ...v, done: { ...v.done, [year]: { ...v.done[year], [step]: on } } });
+
+// Cards go out a week before the birthday.
+export const sendDate = (v, year) => (v.month && v.day ? new Date(year, v.month - 1, v.day - 7) : null);
+export const sunday = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+export const longDate = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+// The "Send by" line. It stands out (due) once that day comes, until the card is sent or the birthday passes.
+export function sendBy(v, year, today) {
+  const send = sendDate(v, year);
+  if (!send) return null;
+  const birthday = new Date(year, v.month - 1, v.day);
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return {
+    text: `${MONTHS[send.getMonth()]} ${send.getDate()}${send.getFullYear() !== year ? ', ' + send.getFullYear() : ''}`,
+    due: !bDid(v, 'sent', year) && t >= send && t <= birthday,
+  };
+}
+
+// The cards to send, by Sunday-to-Saturday week: a Map of month -> [{from, cards:[{send, v}]}].
+// A week that spans two months goes under the month it ends in, so each card is listed once;
+// weeks that end before the year starts (for the first birthdays of January) go under January.
+export function weeksByMonth(people, year) {
+  const months = new Map();
+  for (const v of people) {
+    const send = sendDate(v, year);
+    if (!send) continue;
+    const from = sunday(send), to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6);
+    const m = to.getFullYear() < year ? 1 : to.getMonth() + 1;
+    if (!months.has(m)) months.set(m, []);
+    let week = months.get(m).find(w => +w.from === +from);
+    if (!week) months.get(m).push(week = { from, cards: [] });
+    week.cards.push({ send, v });
+  }
+  for (const weeks of months.values()) {
+    weeks.sort((a, b) => a.from - b.from);
+    for (const w of weeks) w.cards.sort((a, b) => a.send - b.send || byLast(a.v, b.v));
+  }
+  return months;
+}
+
+// Everything that can be edited, as one string, to tell whether anything was changed.
+export const bFingerprint = (v, year) => JSON.stringify([
+  ...['first', 'last', 'month', 'day', 'address', 'facebook', 'note'].map(k => v[k] || ''),
+  ...Object.keys(B_STEPS).map(s => bDid(v, s, year)), [...groupsOf(v)].sort(),
+]);
