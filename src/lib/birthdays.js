@@ -1,6 +1,6 @@
 // The rules for the birthday list.
 // One entry per person, kept from year to year; only the checks belong to a year:
-// {list:'birthday', name, first, last, month, day, address, facebook, note, groups, done:{2027:{toSend,sent,fb}}, created}
+// {list:'birthday', name, first, last, month, day, born, address, facebook, note, groups, done:{2027:{toSend,sent,fb}}, created}
 import { byLast } from './names.js';
 import { groupsOf } from './groups.js';
 
@@ -19,6 +19,14 @@ export const monthInHash = hash => {
 };
 export const daysIn = month => new Date(2024, month, 0).getDate(); // a leap year, so February 29 can be chosen
 export const birthdayText = v => (v.month ? MONTHS[v.month - 1] + (v.day ? ' ' + v.day : '') : '');
+
+// You type the age someone turns that year; the year they were born is what gets saved, so the age is right every year.
+export const ageIn = (v, year) => (v.born && year > v.born ? year - v.born : 0); // 0 = not known
+export const bornFrom = (age, year) => { // '' -> 0 (not known); null if it isn't an age
+  const t = String(age ?? '').trim();
+  if (!t) return 0;
+  return /^\d{1,3}$/.test(t) && +t >= 1 && +t <= 130 ? year - t : null;
+};
 
 export const byDay = (a, b) => (a.day || 99) - (b.day || 99) || byLast(a, b);
 export const byDate = (a, b) => monthOf(a) - monthOf(b) || byDay(a, b);
@@ -67,6 +75,6 @@ export function weeksByMonth(people, year) {
 
 // Everything that can be edited, as one string, to tell whether anything was changed.
 export const bFingerprint = (v, year) => JSON.stringify([
-  ...['first', 'last', 'month', 'day', 'address', 'facebook', 'note'].map(k => v[k] || ''),
+  ...['first', 'last', 'month', 'day', 'address', 'facebook', 'note'].map(k => v[k] || ''), String(v.age || '').trim(),
   ...Object.keys(B_STEPS).map(s => bDid(v, s, year)), [...groupsOf(v)].sort(),
 ]);

@@ -25,6 +25,7 @@ const setCheck = (step, on) => { d.done = withCheck(d, step, on, view.bYear).don
           <b style="font-size:14px">Birthday</b>
           <div class="when" style="margin-top:4px"><BirthdaySelects v-model:month="d.month" v-model:day="d.day" month-id="beMon" day-id="beDay" may-be-blank /></div>
         </div>
+        <label>Age they turn in {{ view.bYear }}<input id="beAge" v-model="d.age" type="text" inputmode="numeric" maxlength="3" placeholder="Optional" autocomplete="off"></label>
         <label class="wide">Address<textarea id="beAddress" v-model="d.address" rows="3" autocomplete="off"></textarea></label>
         <label class="wide">Facebook<input id="beFb" v-model="d.facebook" type="text" inputmode="url" placeholder="Paste their Facebook address" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <NoteField id="beNote" v-model="d.note" />

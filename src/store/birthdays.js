@@ -1,6 +1,6 @@
 // The birthday list: who is on it, and everything you can do to them.
 import { computed, shallowReactive, watch } from 'vue';
-import { B_STEPS, MONTHS, NONE, bDid, bFingerprint, byDate, birthdayText, monthOf, withCheck } from '../lib/birthdays.js';
+import { B_STEPS, MONTHS, NONE, ageIn, bornFrom, bDid, bFingerprint, byDate, birthdayText, monthOf, withCheck } from '../lib/birthdays.js';
 import { groupsOf, inGroup } from '../lib/groups.js';
 import { matches, newId } from '../lib/entries.js';
 import { byLast, fullName, sameText, splitName } from '../lib/names.js';
@@ -87,8 +87,9 @@ export function bCheck(id, step) {
   put(id, v);
 }
 
-function edit(entry) {
+function edit(person) {
   hideToast();
+  const entry = { ...person, age: ageIn(person, view.bYear) || '' };
   bDraft.value = shallowReactive({ ...entry, start: bFingerprint(entry, view.bYear) });
 }
 export function startBirthdayEdit(id) {
@@ -116,8 +117,10 @@ export async function saveBirthday() {
   }
   const facebook = fbLink(kept.facebook);
   if ((kept.facebook || '').trim() && !facebook) { showToast('That doesn’t look like a Facebook address. It should look like facebook.com/their.name.'); return focusOn('#beFb'); }
+  const born = bornFrom(kept.age, view.bYear);
+  if (born === null) { showToast('Please enter the age as a number, such as 40.'); return focusOn('#beAge'); }
   if (!bDirty()) return endAt(kept.id);
-  const { id, start, was, isNew, after, ...v } = { ...kept, name, first: kept.first.trim(), last: kept.last.trim(), facebook, address: (kept.address || '').trim(), note: (kept.note || '').trim() };
+  const { id, start, was, isNew, after, age, ...v } = { ...kept, name, born, first: kept.first.trim(), last: kept.last.trim(), facebook, address: (kept.address || '').trim(), note: (kept.note || '').trim() };
   if (!v.month) v.day = 0;
   if (view.bMonth && view.bMonth !== NONE && view.bMonth !== monthOf(v)) view.bMonth = monthOf(v); // follow the person to their new month
   const saving = put(id, v);

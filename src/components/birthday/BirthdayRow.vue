@@ -4,7 +4,7 @@ import CheckCircle from '../shared/CheckCircle.vue';
 import NoteText from '../shared/NoteText.vue';
 import SetBirthday from './SetBirthday.vue';
 import { groupsOf, inGroup } from '../../lib/groups.js';
-import { B_STEPS, bDid, birthdayText, sendBy } from '../../lib/birthdays.js';
+import { B_STEPS, ageIn, bDid, birthdayText, sendBy } from '../../lib/birthdays.js';
 import { fbLink } from '../../lib/links.js';
 import { lastFirst } from '../../lib/names.js';
 import { bCheck, duplicate, startBirthdayEdit } from '../../store/birthdays.js';
@@ -20,6 +20,7 @@ const facebook = computed(() => fbLink(props.v.facebook));
     <td>
       <span class="nm" :class="{ fam: inGroup(v, 'Family') }">{{ view.bSort === 'last' ? lastFirst(v) : v.name }}</span>
       <span v-if="v.month" class="kind">{{ birthdayText(v) }}</span>
+      <span v-if="ageIn(v, view.bYear)" class="kind">Turns {{ ageIn(v, view.bYear) }}</span>
       <span v-for="g in groupsOf(v)" :key="g" class="kind grp">{{ g }}</span>
       <p v-if="send" class="sendby" :class="{ due: send.due }">Send by <b>{{ send.text }}</b>{{ send.due ? ' – send now' : '' }}</p>
       <p v-if="v.address" class="addr">{{ v.address }}</p>

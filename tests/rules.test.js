@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { splitName } from '../src/lib/names.js';
 import { fbLink, linkParts, linkTo } from '../src/lib/links.js';
 import { upgrade } from '../src/lib/entries.js';
-import { NONE, birthdayHash, longDate, monthInHash, sendBy, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
+import { NONE, ageIn, birthdayHash, bornFrom, longDate, monthInHash, sendBy, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
 import { allSent, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
 
 const b = (first, last, month, day) => ({ list: 'birthday', name: `${first} ${last}`, first, last, month, day, done: {}, groups: [] });
@@ -69,4 +69,10 @@ test('each month has its own address', () => {
   for (const m of [1, 12, NONE]) assert.equal(monthInHash(birthdayHash(2027, m)), m);
   assert.equal(monthInHash('#birthdays-2027'), 0);
   assert.equal(monthInHash('#birthdays-2027-nonsense'), 0);
+});
+test('an age goes up by itself each year', () => {
+  const born = bornFrom(' 40 ', 2027);
+  assert.deepEqual([ageIn({ born }, 2027), ageIn({ born }, 2028), ageIn({}, 2027)], [40, 41, 0]);
+  assert.equal(bornFrom('', 2027), 0);
+  for (const bad of ['forty', '0', '131', '4.5', '-3']) assert.equal(bornFrom(bad, 2027), null);
 });

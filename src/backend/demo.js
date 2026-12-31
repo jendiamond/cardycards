@@ -10,7 +10,7 @@ const people = [
   xmas('Bill & Sue Hill', THIS_XMAS, { done: { card: { toSend: true, sent: true, received: true } }, note: 'Recipe: www.example.com/fudge' }),
   xmas('Carla Moon', THIS_XMAS, { groups: ['Co-workers'] }),
   xmas('Aunt Rose', LATEST - 2, { done: { card: { sent: true, received: true } } }),
-  born('Rose', 'Hill', 1, 6, { groups: ['Family'], address: '12 Garden Lane\nSpringfield' }),
+  born('Rose', 'Hill', 1, 6, { born: THIS_BIRTHDAY_YEAR - 70, groups: ['Family'], address: '12 Garden Lane\nSpringfield' }),
   born('Carla', 'Moon', 1, 14, { groups: ['Co-workers'], facebook: 'https://www.facebook.com/example' }),
   born('Dan', 'Reed', 2, 5, { done: { [THIS_BIRTHDAY_YEAR]: { toSend: true, sent: true } } }),
   born('Eve', 'Stone', 7, 0),
