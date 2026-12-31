@@ -32,7 +32,7 @@ The older one-file version is in `../cardy-cards`. Deploying from that folder wo
 - `src/App.vue` – the page: header, login, and whichever list is showing
 - `src/components/shared/` – pieces both lists use: `CheckCircle`, `GroupBar`, `GroupPicker`, `GroupChecks`, `NoteField`, `NoteText`, `SimpleCard`
 - `src/components/christmas/` – `ChristmasList` and its add form, rows, edit form and Received Cards
-- `src/components/birthday/` – `BirthdayList` and its add form, month buttons, `BirthdayCards` (January Birthdays), `NameList` (everyone by last name), `CardsToSend`, rows and edit form (`AnniversaryFields` is its Married part)
+- `src/components/birthday/` – `BirthdayList` and its add form, month buttons, `BirthdayCards` (the front page's month cards), `NameList` (everyone by last name), `CardsToSend`, rows and edit form (`AnniversaryFields` is its Married part)
 - `src/store/` – what the page knows, and what can be done: `cards` (saving, login), `view` (what's on screen), `christmas`, `birthdays`, `groups`, `toast`
 - `src/lib/` – the rules, with no Vue in them, so they are easy to test
 - `src/backend/` – `firebase.js` (the real list) and `demo.js` (made-up people)

@@ -21,6 +21,9 @@ export const monthInHash = hash => {
 };
 export const daysIn = month => new Date(2024, month, 0).getDate(); // a leap year, so February 29 can be chosen
 export const birthdayText = v => (v.month ? MONTHS[v.month - 1] + (v.day ? ' ' + v.day : '') : '');
+// The short date on the front page's cards: FEB 2nd. Without a day there is nothing to add to the month.
+export const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+export const shortDate = v => (v.month && v.day ? `${MONTHS[v.month - 1].slice(0, 3).toUpperCase()} ${ordinal(v.day)}` : '');
 
 // You type the age someone turns that year; the year they were born is what gets saved, so the age is right every year.
 export const ageIn = (v, year) => (v.born && year > v.born ? year - v.born : 0); // 0 = not known
@@ -40,8 +43,15 @@ export const withCheck = (v, step, on, year, field = 'done') => ({ ...v, [field]
 // Anniversaries. The card is described just like a birthday (a name, a month, a day and its checks),
 // so the rules below for when to send it work for both.
 export const sendsAnniversary = v => !!(v.married && v.annCard);
+// "Pat & Lee Fox" when they share a last name (or only the spouse's first name was typed); otherwise both full names.
+export function coupleName(v) {
+  if (!v.spouse) return v.name;
+  if (!v.first || !v.last) return `${v.name} & ${v.spouse}`;
+  if (!v.spouse.includes(' ')) return `${v.first} & ${v.spouse} ${v.last}`;
+  return v.spouse.toLowerCase().endsWith(' ' + v.last.toLowerCase()) ? `${v.first} & ${v.spouse}` : `${v.name} & ${v.spouse}`;
+}
 export const anniversaryCard = v => ({
-  anniversary: true, name: v.spouse ? `${v.name} & ${v.spouse}` : v.name, first: v.first, last: v.last,
+  anniversary: true, name: coupleName(v), first: v.first, last: v.last,
   month: v.annMonth || 0, day: v.annDay || 0, groups: v.groups, done: v.annDone || {},
 });
 export const cardsFor = people => [...people, ...people.filter(sendsAnniversary).map(anniversaryCard)];
