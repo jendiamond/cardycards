@@ -1,6 +1,6 @@
 // The birthday list: who is on it, and everything you can do to them.
 import { computed, shallowReactive, watch } from 'vue';
-import { B_STEPS, MONTHS, NONE, ageIn, bornFrom, bDid, bFingerprint, byDate, birthdayText, monthOf, withCheck } from '../lib/birthdays.js';
+import { B_STEPS, MONTHS, NONE, ageIn, anniversaryIn, bornFrom, bDid, bFingerprint, byDate, birthdayText, cardsFor, monthOf, withCheck } from '../lib/birthdays.js';
 import { groupsOf, inGroup } from '../lib/groups.js';
 import { matches, newId } from '../lib/entries.js';
 import { byLast, fullName, sameText, splitName } from '../lib/names.js';
@@ -15,17 +15,19 @@ export const inView = computed(() => (view.group ? birthdays.value.filter(([, v]
 export const someMissing = computed(() => birthdays.value.some(([, v]) => !v.month));
 
 export const search = computed(() => view.bq.trim().toLowerCase());
+// A month's page has everyone with a birthday in it, and everyone who gets an anniversary card in it.
+const onPage = (v, month) => monthOf(v) === month || anniversaryIn(v, month);
 // The front page shows only simple numbered lists; each person's details are on the month pages and in search results.
 export const front = computed(() => !view.bMonth && !search.value);
 export const detailed = computed(() => birthdays.value.filter(([id, v]) => bDraft.value?.id === id || bDraft.value?.after === id
-  || !front.value && (!view.group || inGroup(v, view.group)) && (!view.bMonth || monthOf(v) === view.bMonth) && (!search.value || matches(v, search.value))));
+  || !front.value && (!view.group || inGroup(v, view.group)) && (!view.bMonth || onPage(v, view.bMonth)) && (!search.value || matches(v, search.value))));
 
 export const bTally = computed(() => {
-  const all = birthdays.value.map(([, v]) => v), y = view.bYear, now = today.value;
+  const all = birthdays.value.map(([, v]) => v), cards = cardsFor(all), y = view.bYear, now = today.value;
   const m = view.bMonth && view.bMonth !== NONE ? view.bMonth : y > now.getFullYear() ? 1 : now.getMonth() + 1;
   return [[all.length, 'people on the list'],
-    [all.filter(v => v.month === m && !bDid(v, 'sent', y)).length, `still to send in ${MONTHS[m - 1]}`],
-    [all.filter(v => bDid(v, 'sent', y)).length, `sent in ${y}`]];
+    [cards.filter(v => v.month === m && !bDid(v, 'sent', y)).length, `still to send in ${MONTHS[m - 1]}`],
+    [cards.filter(v => bDid(v, 'sent', y)).length, `sent in ${y}`]];
 });
 
 watch(() => birthdays.value.length && !someMissing.value && view.bMonth === NONE, done => { if (done) view.bMonth = 0; }); // every birthday is filled in
@@ -78,12 +80,12 @@ export async function setBirthday(id) {
   else bPicked.set(id, p);
 }
 
-export function bCheck(id, step) {
+export function bCheck(id, step, field = 'done') {
   const before = items.get(id), label = B_STEPS[step], y = view.bYear;
-  if (bDid(before, step, y)) return showToast(`“${label}” is already checked for ${before.name}. To uncheck it, use Edit.`);
-  let v = withCheck(before, step, true, y);
-  if (step === 'sent') v = withCheck(v, 'toSend', true, y);
-  showToast(`Checked “${label}” for ${before.name}.`, () => put(id, before));
+  if (bDid(before, step, y, field)) return showToast(`“${label}” is already checked for ${before.name}. To uncheck it, use Edit.`);
+  let v = withCheck(before, step, true, y, field);
+  if (step === 'sent') v = withCheck(v, 'toSend', true, y, field);
+  showToast(`Checked “${label}” for ${before.name}${field === 'annDone' ? '’s anniversary' : ''}.`, () => put(id, before));
   put(id, v);
 }
 
@@ -122,7 +124,8 @@ export async function saveBirthday() {
   if (!bDirty()) return endAt(kept.id);
   const { id, start, was, isNew, after, age, ...v } = { ...kept, name, born, first: kept.first.trim(), last: kept.last.trim(), facebook, address: (kept.address || '').trim(), note: (kept.note || '').trim() };
   if (!v.month) v.day = 0;
-  if (view.bMonth && view.bMonth !== NONE && view.bMonth !== monthOf(v)) view.bMonth = monthOf(v); // follow the person to their new month
+  if (v.married) Object.assign(v, { spouse: (v.spouse || '').trim(), annDay: v.annMonth ? v.annDay || 0 : 0 });
+  if (view.bMonth && view.bMonth !== NONE && !onPage(v, view.bMonth)) view.bMonth = monthOf(v); // follow the person to their new month
   const saving = put(id, v);
   endAt(id);
   if (await saving) showToast(isNew ? `Added ${name}.` : `Saved ${name}.`);

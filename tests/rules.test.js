@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { splitName } from '../src/lib/names.js';
 import { fbLink, linkParts, linkTo } from '../src/lib/links.js';
 import { upgrade } from '../src/lib/entries.js';
-import { NONE, ageIn, birthdayHash, bornFrom, longDate, monthInHash, sendBy, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
+import { NONE, ageIn, anniversaryCard, birthdayHash, cardsFor, bornFrom, longDate, monthInHash, sendBy, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
 import { allSent, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
 
 const b = (first, last, month, day) => ({ list: 'birthday', name: `${first} ${last}`, first, last, month, day, done: {}, groups: [] });
@@ -75,4 +75,12 @@ test('an age goes up by itself each year', () => {
   assert.deepEqual([ageIn({ born }, 2027), ageIn({ born }, 2028), ageIn({}, 2027)], [40, 41, 0]);
   assert.equal(bornFrom('', 2027), 0);
   for (const bad of ['forty', '0', '131', '4.5', '-3']) assert.equal(bornFrom(bad, 2027), null);
+});
+test('anniversary cards are for married people who get one, and have their own checks', () => {
+  const pat = { ...b('Pat', 'Fox', 1, 6), married: true, annCard: true, spouse: 'Lee', annMonth: 6, annDay: 12 };
+  assert.equal(anniversaryCard(pat).name, 'Pat Fox & Lee');
+  assert.equal(sendBy(anniversaryCard(pat), 2027, new Date(2027, 0, 1)).text, 'June 5');
+  assert.deepEqual(cardsFor([pat, { ...pat, married: false }, { ...pat, annCard: false }]).map(c => !!c.anniversary), [false, false, false, true]);
+  const sent = withCheck(pat, 'sent', true, 2027, 'annDone');
+  assert.deepEqual([sent.annDone, sent.done], [{ 2027: { sent: true } }, {}]);
 });

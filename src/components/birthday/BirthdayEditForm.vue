@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted } from 'vue';
+import AnniversaryFields from './AnniversaryFields.vue';
 import BirthdaySelects from './BirthdaySelects.vue';
 import GroupChecks from '../shared/GroupChecks.vue';
 import NoteField from '../shared/NoteField.vue';
@@ -29,9 +30,10 @@ const setCheck = (step, on) => { d.done = withCheck(d, step, on, view.bYear).don
         <label class="wide">Address<textarea id="beAddress" v-model="d.address" rows="3" autocomplete="off"></textarea></label>
         <label class="wide">Facebook<input id="beFb" v-model="d.facebook" type="text" inputmode="url" placeholder="Paste their Facebook address" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <NoteField id="beNote" v-model="d.note" />
+        <AnniversaryFields :d="d" />
         <GroupChecks v-model="d.groups" id-prefix="be-g" />
         <div class="wide">
-          <b style="font-size:14px">Checks for {{ view.bYear }}</b>
+          <b style="font-size:14px">{{ d.married && d.annCard ? 'Birthday card checks' : 'Checks' }} for {{ view.bYear }}</b>
           <div class="checks">
             <label v-for="(label, step) in B_STEPS" :key="step"><input :id="'be-' + step" type="checkbox" :checked="bDid(d, step, view.bYear)" @change="setCheck(step, $event.target.checked)">{{ label }}</label>
           </div>
