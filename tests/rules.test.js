@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { splitName } from '../src/lib/names.js';
-import { fbLink, linkParts } from '../src/lib/links.js';
+import { fbLink, linkParts, linkTo } from '../src/lib/links.js';
 import { upgrade } from '../src/lib/entries.js';
 import { sendBy, weeksByMonth, withCheck, longDate } from '../src/lib/birthdays.js';
 import { allSent, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
@@ -53,4 +53,14 @@ test('"send now" from the send date until sent or the birthday passes', () => {
   assert.equal(sendBy(v, 2027, new Date(2026, 11, 1)).text, 'December 30, 2026');
   assert.deepEqual([due(2026, 11, 29), due(2026, 11, 30), due(2027, 0, 6), due(2027, 0, 7)], [false, true, true, false]);
   assert.equal(due(2026, 11, 30, withCheck(v, 'sent', true, 2027)), false);
+});
+test('tells links inside the app from links outside it', () => {
+  const to = url => linkTo(url, 'https://cardycards.web.app/#y2026');
+  assert.deepEqual(to('#birthdays-2027'), { href: '/#birthdays-2027', external: false });
+  assert.deepEqual(to('/about?x=1'), { href: '/about?x=1', external: false });
+  assert.deepEqual(to('https://cardycards.web.app/#y2025'), { href: '/#y2025', external: false });
+  assert.deepEqual(to('https://www.ucla.edu/a'), { href: 'https://www.ucla.edu/a', external: true });
+  assert.deepEqual(to('library.ucla.edu'), { href: 'https://library.ucla.edu/', external: true });
+  assert.equal(to('//evil.com/x').external, true);
+  for (const bad of ['', undefined, 'javascript:alert(1)', 'mailto:a@b.com']) assert.equal(to(bad), null);
 });

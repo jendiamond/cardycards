@@ -37,3 +37,17 @@ export function fbLink(text) {
     return u.href;
   } catch { return ''; }
 }
+
+// Works out where a link goes: {href, external}, or null if it isn't a safe web address.
+// In the app: "#birthdays-2027", "/page", or a full address on this same site. Anything else on the web is outside it.
+export function linkTo(url, here = location.href) {
+  let t = (url || '').trim();
+  if (!t) return null;
+  if (/^(www\.|(?:[a-z0-9-]+\.)+(?:com|org|net|edu|gov)(?![a-z0-9.-]))/i.test(t)) t = 'https://' + t; // typed without https://
+  try {
+    const u = new URL(t, here);
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const external = u.origin !== new URL(here).origin;
+    return { href: external ? u.href : u.pathname + u.search + u.hash, external };
+  } catch { return null; }
+}
