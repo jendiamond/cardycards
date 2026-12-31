@@ -14,6 +14,7 @@ const props = defineProps({
   title: { type: String, required: true },
   description: { type: String, default: '' },
   url: { type: String, required: true },
+  centerTitle: Boolean,
 });
 const id = useId();
 const link = computed(() => linkTo(props.url));
@@ -23,7 +24,7 @@ const newTab = computed(() => (link.value?.external ? { target: '_blank', rel: '
 <template>
   <!-- Without a usable address it is shown as a plain card, not a broken link. -->
   <component :is="link ? 'a' : 'div'" class="simple-card" :href="link?.href" :aria-labelledby="link && `${id}-title ${id}-hint`" v-bind="newTab">
-    <h3 :id="`${id}-title`">{{ title }}</h3>
+    <h3 :class="{ center: centerTitle }" :id="`${id}-title`">{{ title }}</h3>
     <slot><p v-if="description">{{ description }}</p></slot>
     <span v-if="link?.external" :id="`${id}-hint`" class="hint">(opens in a new tab)</span>
     <svg v-if="link" viewBox="0 0 24 24" aria-hidden="true">
@@ -35,6 +36,7 @@ const newTab = computed(() => (link.value?.external ? { target: '_blank', rel: '
 <style scoped>
 .simple-card{display:flex;flex-direction:column;position:relative;min-height:280px;padding:26px;border-radius:6px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:0 10px 24px rgba(0,0,0,.08);transition:box-shadow .15s,transform .15s}
 h3{font:500 26px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+.center{text-align:center}
 p,:slotted(p){margin:10px 0 0;color:var(--mute);white-space:pre-line;overflow-wrap:anywhere}
 :slotted(ol){margin:10px 0 0;padding-inline-start:26px;overflow-wrap:anywhere}
 svg{width:24px;height:24px;margin:auto 6px 6px auto;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;transition:transform .15s}

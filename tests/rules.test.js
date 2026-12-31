@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { splitName } from '../src/lib/names.js';
 import { fbLink, linkParts, linkTo } from '../src/lib/links.js';
 import { upgrade } from '../src/lib/entries.js';
-import { NONE, ageIn, anniversaryCard, birthdayHash, cardsFor, bornFrom, longDate, monthInHash, sendBy, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
+import { NONE, ageIn, anniversaryCard, birthdayHash, cardsFor, bornFrom, longDate, monthInHash, ordinal, sendBy, shortDate, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
 import { allSent, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
 
 const b = (first, last, month, day) => ({ list: 'birthday', name: `${first} ${last}`, first, last, month, day, done: {}, groups: [] });
@@ -78,9 +78,17 @@ test('an age goes up by itself each year', () => {
 });
 test('anniversary cards are for married people who get one, and have their own checks', () => {
   const pat = { ...b('Pat', 'Fox', 1, 6), married: true, annCard: true, spouse: 'Lee', annMonth: 6, annDay: 12 };
-  assert.equal(anniversaryCard(pat).name, 'Pat Fox & Lee');
+  const couple = more => anniversaryCard({ ...pat, ...more }).name;
+  assert.equal(couple({}), 'Pat & Lee Fox');
+  assert.equal(couple({ spouse: 'Lee Fox' }), 'Pat & Lee Fox');
+  assert.equal(couple({ spouse: 'Lee Wolf' }), 'Pat Fox & Lee Wolf');
+  assert.equal(couple({ spouse: '' }), 'Pat Fox');
   assert.equal(sendBy(anniversaryCard(pat), 2027, new Date(2027, 0, 1)).text, 'June 5');
   assert.deepEqual(cardsFor([pat, { ...pat, married: false }, { ...pat, annCard: false }]).map(c => !!c.anniversary), [false, false, false, true]);
   const sent = withCheck(pat, 'sent', true, 2027, 'annDone');
   assert.deepEqual([sent.annDone, sent.done], [{ 2027: { sent: true } }, {}]);
+});
+test('short dates for the cards', () => {
+  assert.equal([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinal).join(' '), '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 30th 31st');
+  assert.deepEqual([shortDate(b('A', 'A', 2, 29)), shortDate(b('A', 'A', 2, 0))], ['FEB 29th', '']);
 });
