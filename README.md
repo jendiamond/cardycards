@@ -2,11 +2,13 @@
 
 A VueJS based Greeting Card sending app. It is live at https://cardycards.web.app
 
-The Christmas List and Birthday List, rebuilt in Vue components. It replaces the one-file version in `../cardy-cards`, and looks and works the same.
+The Christmas List and Birthday List, rebuilt in Vue components.
 
 ## Running it
 
-Needs Node 22.12 or newer, and pnpm. In a new terminal, run `nvm use` in this folder first. If `node_modules` is missing, run `pnpm install`.
+Needs Node 22.12 or newer, and pnpm.  
+In a new terminal, run `nvm use` in this folder first.  
+If `node_modules` is missing, run `pnpm install`.
 
 | Command | What it does |
 | --- | --- |
@@ -17,19 +19,11 @@ Needs Node 22.12 or newer, and pnpm. In a new terminal, run `nvm use` in this fo
 
 Both `demo` and `dev` open at http://localhost:5188.
 
-## Making a change
-
-Each update gets its own branch and pull request, so the code can be read before it becomes part of `main`.
-
-1. Start from the latest `main`: `git switch main`, then `git pull`.
-2. Make a branch named after the change: `git switch -c add-age-field`.
-3. Make the change, run `pnpm test`, commit, and push the branch.
-4. Open a pull request on GitHub. **Files changed** shows every line: red was removed, green was added.
-5. Merge it. The live site changes only when it is deployed.
-
 ## Putting it online
 
-`pnpm build`, then `firebase deploy --only hosting`. This replaces the page at https://cardycards.web.app only. The names and checks are kept in Firebase's database, which a deploy doesn't touch.
+`pnpm build`, then `firebase deploy --only hosting`.  
+This replaces the page at https://cardycards.web.app only.  
+The names and checks are kept in Firebase's database, which a deploy doesn't touch.
 
 The older one-file version is in `../cardy-cards`. Deploying from that folder would put the old page back.
 
