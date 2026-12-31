@@ -8,24 +8,32 @@ import CardsToSend from './CardsToSend.vue';
 import MonthChips from './MonthChips.vue';
 import NameList from './NameList.vue';
 import GroupBar from '../shared/GroupBar.vue';
-import { MONTHS, NONE, byDay, monthName, monthOf, weeksByMonth } from '../../lib/birthdays.js';
+import { MONTHS, NONE, byDay, cardsFor, monthName, monthOf, weeksByMonth } from '../../lib/birthdays.js';
 import { byLast } from '../../lib/names.js';
 import { birthdays, detailed, front, inView, search } from '../../store/birthdays.js';
 import { bDraft, focusOn, leaveEdit, view } from '../../store/view.js';
 
 const everyone = computed(() => inView.value.map(([, v]) => v));
-const weeks = computed(() => weeksByMonth(everyone.value, view.bYear));
+const cards = computed(() => cardsFor(everyone.value)); // birthday cards and anniversary cards
+const weeks = computed(() => weeksByMonth(cards.value, view.bYear));
 
 // Under the front page's lists, a month's page is a stack of sections. Sorted by birthday there is one for each month; sorted by last name there is just one.
 const sections = computed(() => {
-  if (front.value || view.bSort === 'last') return [{ month: view.bMonth, heading: '', rows: detailed.value }];
-  const months = new Set(detailed.value.map(([, v]) => monthOf(v)));
+  if (front.value || view.bSort === 'last') return [{ month: view.bMonth, heading: '', parts: [{ rows: detailed.value }] }];
+  // On a month's page, people who are there only for their anniversary go under their own heading.
+  const here = view.bMonth && view.bMonth !== NONE ? view.bMonth : 0;
+  const also = here ? detailed.value.filter(([, v]) => monthOf(v) !== here).sort(([, a], [, b]) => (a.annDay || 99) - (b.annDay || 99) || byLast(a, b)) : [];
+  const born = detailed.value.filter(row => !also.includes(row));
+  const months = new Set(born.map(([, v]) => monthOf(v)));
   // When one month is picked, its cards to send are shown even if no one's birthday is in it.
-  if (!search.value && weeks.value.has(view.bMonth)) months.add(view.bMonth);
+  if (also.length || !search.value && weeks.value.has(view.bMonth)) months.add(view.bMonth);
   return [...months].sort((a, b) => a - b)
-    .map(month => ({ month, heading: monthName(month), rows: detailed.value.filter(([, v]) => monthOf(v) === month) }));
+    .map(month => ({ month, heading: monthName(month), parts: [
+      { rows: born.filter(([, v]) => monthOf(v) === month) },
+      { heading: `${monthName(month)} Anniversaries`, rows: month === here ? also : [] },
+    ] }));
 });
-const noDay = month => everyone.value.filter(v => v.month === month && !v.day).sort(byDay);
+const noDay = month => cards.value.filter(v => v.month === month && !v.day).sort(byDay);
 const showWeeks = month => !search.value && month && month !== NONE;
 
 function clearAll() {
@@ -55,10 +63,13 @@ function clearAll() {
           <tr v-if="s.heading"><th class="sec" scope="rowgroup" colspan="2">{{ s.heading }}</th></tr>
           <NameList v-if="front && view.bSort === 'last'" :title="`${view.group || 'Everyone'} by last name`" :people="[...everyone].sort(byLast)" last-first />
           <CardsToSend v-else-if="showWeeks(s.month)" :weeks="weeks.get(s.month) || []" :no-day="noDay(s.month)" />
-          <template v-for="[id, v] in s.rows" :key="id">
-            <BirthdayEditForm v-if="bDraft?.id === id" />
-            <BirthdayRow v-else :id="id" :v="v" />
-            <BirthdayEditForm v-if="bDraft?.after === id" />
+          <template v-for="part in s.parts" :key="part.heading">
+            <tr v-if="part.heading && part.rows.length"><th class="sec" scope="rowgroup" colspan="2">{{ part.heading }}</th></tr>
+            <template v-for="[id, v] in part.rows" :key="id">
+              <BirthdayEditForm v-if="bDraft?.id === id" />
+              <BirthdayRow v-else :id="id" :v="v" />
+              <BirthdayEditForm v-if="bDraft?.after === id" />
+            </template>
           </template>
         </template>
       </tbody>

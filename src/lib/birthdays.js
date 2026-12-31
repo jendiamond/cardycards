@@ -1,11 +1,13 @@
 // The rules for the birthday list.
 // One entry per person, kept from year to year; only the checks belong to a year:
-// {list:'birthday', name, first, last, month, day, born, address, facebook, note, groups, done:{2027:{toSend,sent,fb}}, created}
+// {list:'birthday', name, first, last, month, day, born, address, facebook, note, groups, done:{2027:{toSend,sent,fb}}, created,
+//  married, spouse, annMonth, annDay, annCard, annDone:{2027:{toSend,sent}}}
 import { byLast } from './names.js';
 import { groupsOf } from './groups.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const B_STEPS = { toSend: 'Written', sent: 'Sent', fb: 'FB' };
+export const ANN_STEPS = { toSend: 'Written', sent: 'Sent' }; // the anniversary card has its own checks, kept in annDone
 
 // month 0 means the birthday isn't known yet; those people are listed last, as if in a 13th month.
 export const NONE = 13;
@@ -31,10 +33,21 @@ export const bornFrom = (age, year) => { // '' -> 0 (not known); null if it isn'
 export const byDay = (a, b) => (a.day || 99) - (b.day || 99) || byLast(a, b);
 export const byDate = (a, b) => monthOf(a) - monthOf(b) || byDay(a, b);
 
-export const bDid = (v, step, year) => !!v.done[year]?.[step];
-export const withCheck = (v, step, on, year) => ({ ...v, done: { ...v.done, [year]: { ...v.done[year], [step]: on } } });
+// The birthday card's checks are in "done"; pass 'annDone' for the anniversary card's.
+export const bDid = (v, step, year, field = 'done') => !!v[field]?.[year]?.[step];
+export const withCheck = (v, step, on, year, field = 'done') => ({ ...v, [field]: { ...v[field], [year]: { ...v[field]?.[year], [step]: on } } });
 
-// Cards go out a week before the birthday.
+// Anniversaries. The card is described just like a birthday (a name, a month, a day and its checks),
+// so the rules below for when to send it work for both.
+export const sendsAnniversary = v => !!(v.married && v.annCard);
+export const anniversaryCard = v => ({
+  anniversary: true, name: v.spouse ? `${v.name} & ${v.spouse}` : v.name, first: v.first, last: v.last,
+  month: v.annMonth || 0, day: v.annDay || 0, groups: v.groups, done: v.annDone || {},
+});
+export const cardsFor = people => [...people, ...people.filter(sendsAnniversary).map(anniversaryCard)];
+export const anniversaryIn = (v, month) => sendsAnniversary(v) && v.annMonth === month;
+
+// Cards go out a week before the day.
 export const sendDate = (v, year) => (v.month && v.day ? new Date(year, v.month - 1, v.day - 7) : null);
 export const sunday = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
 export const longDate = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -75,6 +88,6 @@ export function weeksByMonth(people, year) {
 
 // Everything that can be edited, as one string, to tell whether anything was changed.
 export const bFingerprint = (v, year) => JSON.stringify([
-  ...['first', 'last', 'month', 'day', 'address', 'facebook', 'note'].map(k => v[k] || ''), String(v.age || '').trim(),
-  ...Object.keys(B_STEPS).map(s => bDid(v, s, year)), [...groupsOf(v)].sort(),
+  ...['first', 'last', 'month', 'day', 'address', 'facebook', 'note', 'married', 'spouse', 'annMonth', 'annDay', 'annCard'].map(k => v[k] || ''), String(v.age || '').trim(),
+  ...Object.keys(B_STEPS).map(s => bDid(v, s, year)), ...Object.keys(ANN_STEPS).map(s => bDid(v, s, year, 'annDone')), [...groupsOf(v)].sort(),
 ]);

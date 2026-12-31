@@ -3,7 +3,7 @@ import { KINDS } from './christmas.js';
 import { fullName, splitName } from './names.js';
 
 export const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-export const matches = (v, search) => [v.name, v.address, v.note].some(x => (x || '').toLowerCase().includes(search));
+export const matches = (v, search) => [v.name, v.address, v.note, v.married && v.spouse].some(x => (x || '').toLowerCase().includes(search));
 
 // Brings entries saved by older versions up to date when they are read. Nothing is written back.
 export function upgrade(raw) {
