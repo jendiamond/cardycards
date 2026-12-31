@@ -11,6 +11,12 @@ export const B_STEPS = { toSend: 'Written', sent: 'Sent', fb: 'FB' };
 export const NONE = 13;
 export const monthOf = v => v.month || NONE;
 export const monthName = m => MONTHS[m - 1] || 'No birthday yet';
+// Each month's page has its own address: #birthdays-2027-january. The front page is just #birthdays-2027.
+export const birthdayHash = (year, month = 0) => '#birthdays-' + year + (month === NONE ? '-none' : month ? '-' + MONTHS[month - 1].toLowerCase() : '');
+export const monthInHash = hash => {
+  const word = hash.split('-')[2];
+  return word === 'none' ? NONE : MONTHS.findIndex(m => m.toLowerCase() === word) + 1;
+};
 export const daysIn = month => new Date(2024, month, 0).getDate(); // a leap year, so February 29 can be chosen
 export const birthdayText = v => (v.month ? MONTHS[v.month - 1] + (v.day ? ' ' + v.day : '') : '');
 

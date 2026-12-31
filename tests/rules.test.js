@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { splitName } from '../src/lib/names.js';
 import { fbLink, linkParts, linkTo } from '../src/lib/links.js';
 import { upgrade } from '../src/lib/entries.js';
-import { sendBy, weeksByMonth, withCheck, longDate } from '../src/lib/birthdays.js';
+import { NONE, birthdayHash, longDate, monthInHash, sendBy, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
 import { allSent, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
 
 const b = (first, last, month, day) => ({ list: 'birthday', name: `${first} ${last}`, first, last, month, day, done: {}, groups: [] });
@@ -63,4 +63,10 @@ test('tells links inside the app from links outside it', () => {
   assert.deepEqual(to('library.ucla.edu'), { href: 'https://library.ucla.edu/', external: true });
   assert.equal(to('//evil.com/x').external, true);
   for (const bad of ['', undefined, 'javascript:alert(1)', 'mailto:a@b.com']) assert.equal(to(bad), null);
+});
+test('each month has its own address', () => {
+  assert.equal(birthdayHash(2027), '#birthdays-2027');
+  for (const m of [1, 12, NONE]) assert.equal(monthInHash(birthdayHash(2027, m)), m);
+  assert.equal(monthInHash('#birthdays-2027'), 0);
+  assert.equal(monthInHash('#birthdays-2027-nonsense'), 0);
 });

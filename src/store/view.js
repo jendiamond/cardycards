@@ -1,15 +1,15 @@
 // What is on screen: which list and year, the search, and anything being typed or edited.
-import { nextTick, reactive, ref, shallowReactive, shallowRef } from 'vue';
+import { nextTick, reactive, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { YEARS, B_FIRST, THIS_XMAS, THIS_BIRTHDAY_YEAR } from '../lib/years.js';
 import { fingerprint } from '../lib/christmas.js';
-import { bFingerprint } from '../lib/birthdays.js';
+import { bFingerprint, birthdayHash, monthInHash } from '../lib/birthdays.js';
 import { showToast } from './toast.js';
 
-// The address remembers which list is open: #y2026 for Christmas, #birthdays-2027 for birthdays.
+// The address remembers what is open: #y2026 for Christmas, #birthdays-2027 for birthdays, #birthdays-2027-january for one month.
 const isBirthdayHash = () => location.hash.startsWith('#birthdays');
 const yearFromHash = () => { const y = +location.hash.slice(2); return YEARS.includes(y) ? y : THIS_XMAS; };
 const bYearFromHash = fallback => { const y = +location.hash.split('-')[1]; return YEARS.includes(y) && y >= B_FIRST ? y : fallback; };
-const saveHash = () => history.replaceState(null, '', view.bday ? '#birthdays-' + view.bYear : '#y' + view.year);
+const saveHash = () => history.replaceState(null, '', view.bday ? birthdayHash(view.bYear, view.bMonth) : '#y' + view.year);
 
 const savedSort = () => { try { return localStorage.getItem('bSort') === 'last' ? 'last' : 'date'; } catch { return 'date'; } };
 
@@ -19,8 +19,10 @@ export const view = reactive({
   bYear: bYearFromHash(THIS_BIRTHDAY_YEAR),  // the birthday year
   group: '',                                 // the group being viewed, on either list
   filter: 'all', q: '',                      // Christmas filter and search
-  bMonth: 0, bq: '', bSort: savedSort(),     // birthday month (0 = all), search and sort
+  bMonth: isBirthdayHash() ? monthInHash(location.hash) : 0, bq: '', bSort: savedSort(),     // birthday month (0 = all), search and sort
 });
+
+watch(() => [view.bday, view.year, view.bYear, view.bMonth], saveHash);
 
 // Names typed into the Add forms but not added yet. Kept here so switching lists doesn't lose them.
 const today0 = new Date();
@@ -60,19 +62,23 @@ export function switchList() {
   if (!leaveEdit()) return;
   view.bday = !view.bday;
   view.group = '';
-  saveHash();
 }
 export function chooseYear(y) {
   if (!leaveEdit()) return;
   if (view.bday) view.bYear = y; else view.year = y;
-  saveHash();
 }
-window.addEventListener('hashchange', () => {
-  if (!leaveEdit()) return;
+window.addEventListener('hashchange', async () => { // a card was clicked, or Back
+  if (!leaveEdit()) return saveHash();
   const bday = isBirthdayHash();
   if (bday !== view.bday) view.group = '';
   view.bday = bday;
-  if (bday) view.bYear = bYearFromHash(view.bYear); else view.year = yearFromHash();
+  if (!bday) { view.year = yearFromHash(); return; }
+  view.bYear = bYearFromHash(view.bYear);
+  const month = monthInHash(location.hash), opened = month && month !== view.bMonth;
+  view.bMonth = month;
+  view.bq = '';
+  await nextTick();
+  if (opened) document.querySelector('#bMonths')?.scrollIntoView();
 });
 
 // Logging out clears everything that was typed, searched for or being edited.

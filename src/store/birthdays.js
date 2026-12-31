@@ -28,7 +28,7 @@ export const bTally = computed(() => {
     [all.filter(v => bDid(v, 'sent', y)).length, `sent in ${y}`]];
 });
 
-watch(someMissing, some => { if (!some && view.bMonth === NONE) view.bMonth = 0; }); // every birthday is filled in
+watch(() => birthdays.value.length && !someMissing.value && view.bMonth === NONE, done => { if (done) view.bMonth = 0; }); // every birthday is filled in
 watch(() => view.bSort, sort => { try { localStorage.setItem('bSort', sort); } catch { /* private browsing: just not remembered */ } });
 
 const isListed = (name, exceptId) => birthdays.value.some(([id, v]) => id !== exceptId && sameText(v.name, name));

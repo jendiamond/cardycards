@@ -52,12 +52,13 @@ export async function logout() {
 }
 
 function onUser(user) {
+  const wasLoggedIn = session.loggedIn;
   cards?.stop();
   cards = null;
   items.clear();
   hideToast();
   Object.assign(session, { ready: true, loggedIn: !!user, loginMessage: '', who: user ? user.displayName || user.email || 'you' : '', status: user ? 'Loading your list…' : '' });
-  if (!user) return resetView();
+  if (!user) { if (wasLoggedIn) resetView(); return; }
   const slow = setTimeout(() => { session.status = 'Your saved list can’t be reached yet. Changes may not save.'; }, 10000);
   const mine = backend.cards(user, (docs, meta) => {
     const fresh = new Map(docs.map(([id, data]) => [id, upgrade(data)]));

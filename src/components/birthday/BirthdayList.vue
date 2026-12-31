@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import BirthdayAddForm from './BirthdayAddForm.vue';
+import BirthdayCards from './BirthdayCards.vue';
 import BirthdayRow from './BirthdayRow.vue';
 import BirthdayEditForm from './BirthdayEditForm.vue';
 import CardsToSend from './CardsToSend.vue';
@@ -15,17 +16,17 @@ import { bDraft, focusOn, leaveEdit, view } from '../../store/view.js';
 const everyone = computed(() => inView.value.map(([, v]) => v));
 const weeks = computed(() => weeksByMonth(everyone.value, view.bYear));
 
-// The page is a stack of sections. Sorted by birthday there is one for each month; sorted by last name there is just one.
+// Under the front page's lists, a month's page is a stack of sections. Sorted by birthday there is one for each month; sorted by last name there is just one.
 const sections = computed(() => {
-  if (view.bSort === 'last') return [{ month: view.bMonth, heading: '', rows: detailed.value }];
-  const months = new Set((front.value ? inView.value : detailed.value).map(([, v]) => monthOf(v)));
+  if (front.value || view.bSort === 'last') return [{ month: view.bMonth, heading: '', rows: detailed.value }];
+  const months = new Set(detailed.value.map(([, v]) => monthOf(v)));
   // When one month is picked, its cards to send are shown even if no one's birthday is in it.
   if (!search.value && weeks.value.has(view.bMonth)) months.add(view.bMonth);
   return [...months].sort((a, b) => a - b)
-    .map(month => ({ month, heading: front.value ? '' : monthName(month), rows: detailed.value.filter(([, v]) => monthOf(v) === month) }));
+    .map(month => ({ month, heading: monthName(month), rows: detailed.value.filter(([, v]) => monthOf(v) === month) }));
 });
-const born = month => everyone.value.filter(v => monthOf(v) === month).sort(month === NONE ? byLast : byDay);
-const showWeeks = month => !front.value && !search.value && month && month !== NONE;
+const noDay = month => everyone.value.filter(v => v.month === month && !v.day).sort(byDay);
+const showWeeks = month => !search.value && month && month !== NONE;
 
 function clearAll() {
   if (!leaveEdit()) return;
@@ -47,16 +48,13 @@ function clearAll() {
     </div>
     <MonthChips />
     <GroupBar />
+    <BirthdayCards v-if="front && view.bSort === 'date'" :people="everyone" />
     <table>
       <tbody id="bRows">
         <template v-for="s in sections" :key="s.month">
           <tr v-if="s.heading"><th class="sec" scope="rowgroup" colspan="2">{{ s.heading }}</th></tr>
-          <template v-if="front">
-            <NameList v-if="view.bSort === 'last'" :title="`${view.group || 'Everyone'} by last name`" :people="[...everyone].sort(byLast)" last-first />
-            <NameList v-else-if="s.month === NONE" title="Still need a birthday" :people="born(NONE)" hint="To add their birthdays, click “No birthday yet” in the row of months above." />
-            <NameList v-else :title="`${MONTHS[s.month - 1]} Birthdays`" :people="born(s.month)" />
-          </template>
-          <CardsToSend v-else-if="showWeeks(s.month)" :weeks="weeks.get(s.month) || []" :no-day="born(s.month).filter(v => !v.day)" />
+          <NameList v-if="front && view.bSort === 'last'" :title="`${view.group || 'Everyone'} by last name`" :people="[...everyone].sort(byLast)" last-first />
+          <CardsToSend v-else-if="showWeeks(s.month)" :weeks="weeks.get(s.month) || []" :no-day="noDay(s.month)" />
           <template v-for="[id, v] in s.rows" :key="id">
             <BirthdayEditForm v-if="bDraft?.id === id" />
             <BirthdayRow v-else :id="id" :v="v" />
