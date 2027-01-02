@@ -57,7 +57,10 @@ export function check(id, kind, step) {
   const before = items.get(id), label = STEPS[kind][step], what = `${before.name} (${KINDS[kind]})`;
   if (did(before, kind, step)) return showToast(`“${label}” is already checked for ${what}. To uncheck it, use Edit.`);
   let v = withStep(before, kind, step, true);
-  if (step === 'sent') { v = withStep(v, kind, 'toSend', true); movedAt = Date.now(); }
+  if (step === 'sent') { // a card that was sent was also addressed and written
+    for (const earlier of ['addressed', 'toSend']) if (STEPS[kind][earlier]) v = withStep(v, kind, earlier, true);
+    movedAt = Date.now();
+  }
   showToast(`Checked “${label}” for ${what}.`, () => put(id, before));
   put(id, v);
 }

@@ -26,3 +26,9 @@ defineProps({ id: String, v: Object });
     </td>
   </tr>
 </template>
+
+<style scoped>
+/* Room for a card's four checks. On a phone the type goes on its own line above them. */
+@media(min-width:601px){.c{width:410px}}
+@media(max-width:600px){.type{flex-wrap:wrap;gap:0 4px}.type>b{flex:1 0 100%}}
+</style>
