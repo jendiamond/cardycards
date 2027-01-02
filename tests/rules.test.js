@@ -5,7 +5,7 @@ import { splitName } from '../src/lib/names.js';
 import { fbLink, linkParts, linkTo } from '../src/lib/links.js';
 import { upgrade } from '../src/lib/entries.js';
 import { NONE, ageIn, anniversaryCard, birthdayHash, cardsFor, bornFrom, longDate, monthInHash, ordinal, sendBy, shortDate, weeksByMonth, withCheck } from '../src/lib/birthdays.js';
-import { allSent, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
+import { allSent, did, filtersFor, passes, stepsFor, withStep } from '../src/lib/christmas.js';
 
 const b = (first, last, month, day) => ({ list: 'birthday', name: `${first} ${last}`, first, last, month, day, done: {}, groups: [] });
 
@@ -91,4 +91,13 @@ test('anniversary cards are for married people who get one, and have their own c
 test('short dates for the cards', () => {
   assert.equal([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31].map(ordinal).join(' '), '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 30th 31st');
   assert.deepEqual([shortDate(b('A', 'A', 2, 29)), shortDate(b('A', 'A', 2, 0))], ['FEB 29th', '']);
+});
+test('Addressed is for cards, and cards already sent count as addressed', () => {
+  const names = (kind, year) => stepsFor(kind, year).map(([, name]) => name).join();
+  assert.equal(names('card', 2026), 'Addressed,Written,Sent,Received');
+  assert.equal(names('card', 2025), 'Sent,Received');
+  assert.equal(names('package', 2026), 'To Send,Sent,Received');
+  const v = { types: ['card'], done: {} }, sent = withStep(v, 'card', 'sent', true);
+  assert.deepEqual([did(v, 'card', 'addressed'), did(sent, 'card', 'addressed')], [false, true]);
+  assert.equal(did(withStep(sent, 'card', 'addressed', false), 'card', 'addressed'), false); // unchecked in Edit
 });

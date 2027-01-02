@@ -1,21 +1,26 @@
 // The rules for the Christmas list.
-// One entry per person per year: {name, year, types, done:{card:{toSend,sent,received}}, address, note, groups, created}
+// One entry per person per year: {name, year, types, done:{card:{addressed,toSend,sent,received}}, address, note, groups, created}
 import { FIRST } from './years.js';
 import { groupsOf } from './groups.js';
 
 export const KINDS = { card: 'Card', package: 'Package', present: 'Present' };
 
 // Every type has the same three steps underneath (toSend, sent, received); only their names differ.
+// Cards have one more, addressed, for the envelope. They are shown in this order.
 export const STEPS = {
-  card: { toSend: 'Written', sent: 'Sent', received: 'Received' },
+  card: { addressed: 'Addressed', toSend: 'Written', sent: 'Sent', received: 'Received' },
   package: { toSend: 'To Send', sent: 'Sent', received: 'Received' },
   present: { toSend: 'Bought', sent: 'Given', received: 'Received' },
 };
 
-// 2025 was filled in after the fact, so it leaves out the first step.
-export const stepsFor = (kind, year) => Object.entries(STEPS[kind]).filter(([step]) => year > FIRST || step !== 'toSend');
+// 2025 was filled in after the fact, so it leaves out the steps before Sent.
+export const stepsFor = (kind, year) => Object.entries(STEPS[kind]).filter(([step]) => year > FIRST || !['addressed', 'toSend'].includes(step));
 export const typesOf = v => Object.keys(KINDS).filter(k => v.types.includes(k));
-export const did = (v, kind, step) => !!v.done[kind]?.[step];
+export function did(v, kind, step) {
+  const done = v.done[kind] || {};
+  if (step === 'addressed' && done.addressed === undefined) return !!done.sent; // sent before Addressed existed, so it must have been
+  return !!done[step];
+}
 export const anyDid = (v, step) => typesOf(v).some(k => did(v, k, step));
 export const allSent = v => typesOf(v).every(k => did(v, k, 'sent')); // finished once everything for them has gone out
 export const withStep = (v, kind, step, on) => ({ ...v, done: { ...v.done, [kind]: { ...v.done[kind], [step]: on } } });
